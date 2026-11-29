@@ -5,6 +5,7 @@ import { STATION_BY_NAME, STATION_NAMES, coordsFromMapsUrl } from "@/lib/station
 import LocationPicker from "./LocationPicker";
 import { PhotoEditor } from "./Photos";
 import { PRICE_SG, TAGS, scoreWord, tagLabel, todayStr } from "@/lib/sg";
+import { DishEditor, dishLists } from "./OrderChips";
 
 export default function SpotForm({
   initial,
@@ -43,6 +44,13 @@ export default function SpotForm({
       base.status = "visited";
       base.visitedOn = base.visitedOn ?? today;
     }
+    if (base.dishes) {
+      // old free-text dishes become a chip the couple can tidy up
+      const { must, want } = dishLists(base);
+      base.mustTry = must;
+      base.wantTry = want;
+      base.dishes = undefined;
+    }
     return base;
   });
   const [cuisineText, setCuisineText] = useState((initial?.cuisine ?? []).join(", "));
@@ -50,14 +58,15 @@ export default function SpotForm({
   const [picking, setPicking] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const [dish, setDish] = useState("");
   const orders = s.orders ?? [];
-  const addDish = () => {
-    const d = dish.trim().slice(0, 40);
-    if (!d || orders.length >= 12 || orders.some((o) => o.d.toLowerCase() === d.toLowerCase())) return setDish("");
-    setS((p) => ({ ...p, orders: [...(p.orders ?? []), { d }] }));
-    setDish("");
-  };
+  const tried = (o: { d: string; p?: number }, from: "mustTry" | "wantTry") =>
+    setS((prev) => ({
+      ...prev,
+      [from]: (prev[from] ?? []).filter((x) => x.d !== o.d),
+      orders: (prev.orders ?? []).some((x) => x.d.toLowerCase() === o.d.toLowerCase())
+        ? prev.orders
+        : [...(prev.orders ?? []), { d: o.d, ...(o.p != null ? { p: o.p } : {}) }].slice(0, 12),
+    }));
   const [confirmDel, setConfirmDel] = useState(false);
   const [tagText, setTagText] = useState("");
   const tags = s.tags ?? [];
@@ -239,14 +248,10 @@ export default function SpotForm({
           </div>
         </div>
 
-        {(!visited || s.dishes) && <label>
-          {visited ? "Must-order dishes" : "Dishes we want to try"}
-          <input
-            value={s.dishes ?? ""}
-            onChange={(e) => set("dishes", e.target.value)}
-            placeholder="bak chor mee dry, extra chilli"
-          />
-        </label>}
+        {!visited && (
+          <DishEditor label="Dishes we want to try" items={s.wantTry ?? []}
+            onChange={(v) => set("wantTry", v)} placeholder="e.g. bak chor mee dry" />
+        )}
 
         <label>
           Google Maps link
@@ -295,31 +300,12 @@ export default function SpotForm({
               </div>
             </div>
 
-            <div className="orders-edit">
-              <span className="lbl">What we order <small>tap ★ for the ones to get again</small></span>
-              {orders.length > 0 && (
-                <div className="order-chips">
-                  {orders.map((o, i) => (
-                    <span key={o.d} className={`order-chip ${o.fav ? "fav" : ""}`}>
-                      <button type="button" className="star" aria-label={o.fav ? "unstar" : "star"}
-                        onClick={() => set("orders", orders.map((x, j) => (j === i ? { ...x, fav: !x.fav || undefined } : x)))}>
-                        {o.fav ? "★" : "☆"}
-                      </button>
-                      {o.d}
-                      <button type="button" className="rm" aria-label={`remove ${o.d}`} onClick={() => set("orders", orders.filter((_, j) => j !== i))}>×</button>
-                    </span>
-                  ))}
-                </div>
-              )}
-              {orders.length < 12 && (
-                <div className="order-add">
-                  <input value={dish} maxLength={40} placeholder="e.g. char kway teow, less oil"
-                    onChange={(e) => setDish(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addDish(); } }} />
-                  <button type="button" className="btn ghost small" onClick={addDish} disabled={!dish.trim()}>Add</button>
-                </div>
-              )}
-            </div>
+            <DishEditor label="Tried" hint="★ = get again" star items={orders}
+              onChange={(v) => set("orders", v)} />
+            <DishEditor label="Must try" hint="✓ moves it to tried" items={s.mustTry ?? []}
+              onChange={(v) => set("mustTry", v)} onTried={(o) => tried(o, "mustTry")} placeholder="e.g. their signature dish" />
+            <DishEditor label="Want to try" hint="next time" items={s.wantTry ?? []}
+              onChange={(v) => set("wantTry", v)} onTried={(o) => tried(o, "wantTry")} placeholder="e.g. the truffle fries" />
 
             <div className="rate-grid">
               {order.map((p) => (

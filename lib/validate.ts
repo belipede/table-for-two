@@ -1,5 +1,5 @@
 import { cleanAvatar, DEFAULT_AVATARS } from "./avatar";
-import type { Partner, Plan, Settings, Spot } from "./types";
+import type { Order, Partner, Plan, Settings, Spot } from "./types";
 import { STATION_BY_NAME, inSg } from "./stations";
 
 const str = (v: unknown, max = 2000) =>
@@ -70,13 +70,24 @@ export function cleanSpot(input: any, prev?: Spot): Spot | string {
     tags: tags.length ? tags : undefined,
     photos: photos.length ? photos : undefined,
     visitLog: visitLog.length ? visitLog : undefined,
-    orders: Array.isArray(input?.orders)
-      ? input.orders
-          .map((o: any) => ({ d: str(o?.d, 40), ...(o?.fav === true ? { fav: true } : {}) }))
-          .filter((o: { d?: string }) => o.d)
-          .slice(0, 12)
-      : undefined,
+    orders: dishList(input?.orders, true),
+    mustTry: dishList(input?.mustTry),
+    wantTry: dishList(input?.wantTry),
   };
+}
+
+/** A short list of dishes: name, optional SGD price, optional star. */
+function dishList(v: unknown, star = false): Order[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out = v
+    .map((o: any) => {
+      const d = str(o?.d, 60);
+      const p = typeof o?.p === "number" && o.p > 0 && o.p < 10000 ? Math.round(o.p * 100) / 100 : undefined;
+      return d ? { d, ...(p ? { p } : {}), ...(star && o?.fav === true ? { fav: true } : {}) } : null;
+    })
+    .filter((o): o is Order => !!o)
+    .slice(0, 12);
+  return out.length ? out : undefined;
 }
 
 export function cleanSettings(body: any): Settings {

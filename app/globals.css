@@ -663,3 +663,18 @@ html[data-theme="dark"] .tabs button.on, html[data-theme="dark"] .view-toggle bu
 }
 html[data-theme="dark"] .status.w { color: var(--muted); }
 html[data-theme="dark"] .sgmap { --m-accent: #6cc08f; }
+
+/* Dish lists: tried / must try / want to try, with SGD prices */
+.dish-rows { display: flex; flex-direction: column; gap: 4px; margin: 2px 0; }
+.dish-row { display: grid; grid-template-columns: 74px 1fr; align-items: start; }
+.dish-row .order-chips.view { margin: 0; }
+.dish-lbl { font-size: 11.5px; font-weight: 600; color: var(--muted); padding-top: 4px; }
+.dish-p { font-style: normal; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 11.5px; margin-left: 5px; padding-left: 5px; border-left: 1px solid var(--line); }
+.order-chip .dish-name { border: none; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; display: inline-flex; align-items: center; }
+.order-chip .tried { border: none; background: none; padding: 0 2px; cursor: pointer; font-size: 12px; line-height: 1; color: var(--muted); }
+.order-chip .tried:hover { color: #3f8a5a; }
+.order-add > input { min-width: 0; }
+.price-in { display: inline-flex; align-items: center; position: relative; width: 84px; flex: none; }
+.price-in i { position: absolute; left: 9px; font-style: normal; color: var(--muted); font-size: 13px; pointer-events: none; }
+.order-add .price-in input { flex: none; width: 100%; min-width: 0; padding-left: 20px; }
+.orders-edit + .orders-edit { margin-top: 2px; }
