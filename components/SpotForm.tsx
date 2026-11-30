@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
 import { AREAS, PRICE, type Partner, type Spot } from "@/lib/types";
-import { STATION_BY_NAME, STATION_NAMES, coordsFromMapsUrl } from "@/lib/stations";
+import { STATION_BY_NAME, coordsFromMapsUrl, findStation, nearestStations } from "@/lib/stations";
+import StationField from "./StationField";
+import OutletsEditor from "./OutletsEditor";
 import LocationPicker from "./LocationPicker";
 import { PhotoEditor } from "./Photos";
 import { PRICE_SG, TAGS, scoreWord, tagLabel, todayStr } from "@/lib/sg";
@@ -92,16 +94,16 @@ export default function SpotForm({
     e.preventDefault();
     setBusy(true);
     setErr("");
-    const mrt = STATION_NAMES.find((n) => n.toLowerCase() === mrtText.trim().toLowerCase());
+    const mrt = s.mrt ?? findStation(mrtText)?.n;
     if (mrtText.trim() && !mrt) {
-      setErr("Pick the MRT station from the list (or leave it blank)");
+      setErr("Not sure which MRT that is. Tap one of the suggestions, use Map, or clear it");
       setBusy(false);
       return;
     }
     try {
       await onSave({
-        mrt,
         ...s,
+        mrt,
         cuisine: cuisineText
           .split(",")
           .map((c) => c.trim())
@@ -186,20 +188,14 @@ export default function SpotForm({
           </label>
         </div>
 
-        <label>
-          Nearest MRT 🚇
-          <input
-            value={mrtText}
-            onChange={(e) => setMrtText(e.target.value)}
-            placeholder="start typing, e.g. Tiong Bahru"
-            list="mrt-list"
+        <div className="mrt-field">
+          <span className="lbl">Nearest MRT</span>
+          <StationField
+            value={s.mrt}
+            near={s.lat != null && s.lng != null ? [s.lat, s.lng] : undefined}
+            onChange={(n, text) => { setMrtText(text); setS((p) => ({ ...p, mrt: n })); }}
           />
-          <datalist id="mrt-list">
-            {STATION_NAMES.map((n) => (
-              <option key={n} value={n} />
-            ))}
-          </datalist>
-        </label>
+        </div>
 
         <div className="loc-row">
           <span className="lbl">On the map</span>
@@ -208,10 +204,12 @@ export default function SpotForm({
           </button>
           {s.lat == null && (
             <span className="hint">
-              {STATION_BY_NAME[mrtText] ? `otherwise shown near ${mrtText} MRT` : "or pick a nearest MRT"}
+              {s.mrt ? `otherwise shown near ${s.mrt.trim()} MRT` : "or pick a nearest MRT"}
             </span>
           )}
         </div>
+
+        <OutletsEditor outlets={s.outlets ?? []} onChange={(o) => set("outlets", o)} />
 
         <label>
           Cuisine (comma separated)
@@ -372,10 +370,13 @@ export default function SpotForm({
         {picking && (
           <LocationPicker
             initial={s.lat != null && s.lng != null ? [s.lat, s.lng] : undefined}
-            center={STATION_BY_NAME[mrtText]?.ll}
+            center={s.mrt ? STATION_BY_NAME[s.mrt]?.ll : undefined}
             onClose={() => setPicking(false)}
             onPick={(ll) => {
-              setS((p) => ({ ...p, lat: ll?.[0], lng: ll?.[1] }));
+              // no MRT yet? take the closest one to the pin, if it's walkable
+              const guess = ll && !s.mrt ? nearestStations(ll, 1).find((x) => x.d < 1500)?.s.n : undefined;
+              if (guess) setMrtText(guess);
+              setS((p) => ({ ...p, lat: ll?.[0], lng: ll?.[1], ...(guess ? { mrt: guess } : {}) }));
               setPicking(false);
             }}
           />

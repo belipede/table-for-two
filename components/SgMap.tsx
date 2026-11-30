@@ -5,9 +5,10 @@ import { createBaseMap, escapeHtml } from "@/lib/basemap";
 import { avatarSvg, type Avatar } from "@/lib/avatar";
 import { SpotDishes } from "./OrderChips";
 import { api } from "@/lib/api";
-import { STATION_BY_NAME, STATION_NAMES, inSg } from "@/lib/stations";
+import { STATION_BY_NAME, findStation, inSg } from "@/lib/stations";
+import StationField from "./StationField";
 import { distM, fmtDist, scoreWord, walkMins } from "@/lib/sg";
-import { PRICE, avgScore, type Partner, type Spot } from "@/lib/types";
+import { PRICE, avgScore, type Outlet, type Partner, type Spot } from "@/lib/types";
 
 /** Where a spot sits on the map: its own pin, else near its MRT station. */
 export function spotPosition(s: Spot, nthAtStation = 0): { ll: [number, number]; exact: boolean } | null {
@@ -22,6 +23,8 @@ export function spotPosition(s: Spot, nthAtStation = 0): { ll: [number, number];
 
 const LINES = ["hungry already 🍜", "eat what ah? 🤔", "supper later? 🌙", "teh peng run? 🧋", "die liao, starving 😩", "you choose lah 💕", "dabao or dine in? 🥡"];
 const ARRIVE = ["shiok, this one! 😋", "jom, let's go 💕", "sedap sia 🤤", "date night? ✨", "can or not? 🥺", "queue also worth it ⏳"];
+
+type Placed = { key: string; s: Spot; outlet?: Outlet; ll: [number, number]; exact: boolean };
 
 export default function SgMap({
   spots,
@@ -52,17 +55,24 @@ export default function SgMap({
   const [locating, setLocating] = useState(false);
   const youRef = useRef<Leaflet.Marker | null>(null);
 
+  // one pin per spot, or one per outlet for chains whose outlets have a place
   const placed = useMemo(() => {
     const perStation: Record<string, number> = {};
-    return spots
-      .map((s) => {
-        const n = !s.lat && s.mrt ? (perStation[s.mrt] = (perStation[s.mrt] ?? -1) + 1) : 0;
-        const pos = spotPosition(s, n);
-        return pos ? { s, ...pos } : null;
-      })
-      .filter(Boolean) as { s: Spot; ll: [number, number]; exact: boolean }[];
+    const out: Placed[] = [];
+    for (const s of spots) {
+      const outs = (s.outlets ?? []).filter((o) => o.lat != null || (o.mrt && STATION_BY_NAME[o.mrt]));
+      const items: { key: string; o?: Outlet; at: { lat?: number; lng?: number; mrt?: string } }[] = outs.length
+        ? outs.map((o) => ({ key: `${s.id}#${o.id}`, o, at: o }))
+        : [{ key: s.id, at: s }];
+      for (const it of items) {
+        const n = it.at.lat == null && it.at.mrt ? (perStation[it.at.mrt] = (perStation[it.at.mrt] ?? -1) + 1) : 0;
+        const pos = spotPosition(it.at as Spot, n);
+        if (pos) out.push({ key: it.key, s, outlet: it.o, ...pos });
+      }
+    }
+    return out;
   }, [spots]);
-  const unplaced = spots.length - placed.length;
+  const unplaced = spots.length - new Set(placed.map((p) => p.s.id)).size;
 
   // the two of us hang out at the last place we ate together
   const home = useMemo<[number, number]>(() => {
@@ -103,21 +113,24 @@ export default function SgMap({
     const L = LRef.current, map = mapRef.current, layer = layerRef.current;
     if (!ready || !L || !map || !layer) return;
     layer.clearLayers();
-    for (const { s, ll } of placed) {
-      const visited = s.status === "visited";
-      const html = `<div class="pin2 ${visited ? "v" : "w"} ${s.ourSpot ? "ours" : ""} ${selected === s.id ? "sel" : ""}">
+    for (const { key, s, outlet, ll } of placed) {
+      // an outlet counts as "been" only once we've been to that outlet
+      const visited = outlet ? !!outlet.been : s.status === "visited";
+      const faint = outlet && !outlet.been && s.status === "visited";
+      const label = outlet ? `${s.name} · ${outlet.n}` : s.name;
+      const html = `<div class="pin2 ${visited ? "v" : "w"} ${faint ? "faint" : ""} ${s.ourSpot ? "ours" : ""} ${selected === key ? "sel" : ""}">
           <div class="pin2-dot"></div>
-          <div class="pin2-name">${escapeHtml(s.name)}</div>
+          <div class="pin2-name">${escapeHtml(label)}</div>
         </div>`;
       const m = L.marker(ll, {
         icon: L.divIcon({ className: "pin2-wrap", html, iconSize: [0, 0] }),
         riseOnHover: true,
-        zIndexOffset: selected === s.id ? 1000 : visited ? 200 : 100,
-        title: s.name,
+        zIndexOffset: selected === key ? 1000 : visited ? 200 : 100,
+        title: label,
       });
       m.on("click", (e) => {
         L.DomEvent.stopPropagation(e);
-        setSelected(s.id);
+        setSelected(key);
         // keep the pin clear of the info card at the bottom
         const pt = map.latLngToContainerPoint(ll);
         const size = map.getSize();
@@ -158,7 +171,7 @@ export default function SgMap({
 
   // walk home when nothing is selected, or over to the chosen spot
   useEffect(() => {
-    const target = placed.find((p) => p.s.id === selected)?.ll ?? home;
+    const target = placed.find((p) => p.key === selected)?.ll ?? home;
     walkTo(target);
   }, [selected, home]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -256,9 +269,9 @@ export default function SgMap({
 
   function pickMrt(e?: React.FormEvent) {
     e?.preventDefault();
-    const n = STATION_NAMES.find((x) => x.toLowerCase() === mrtText.trim().toLowerCase());
-    if (!n) return;
-    setNear({ ll: STATION_BY_NAME[n].ll, label: `${n} MRT` });
+    const st = findStation(mrtText);
+    if (!st) return;
+    setNear({ ll: st.ll, label: `${st.n.trim()} MRT` });
     setAsking(null);
   }
 
@@ -274,16 +287,18 @@ export default function SgMap({
     const map = mapRef.current;
     if (!map || !placed.length) return;
     const wish = placed.filter((p) => p.s.status === "wishlist");
-    const pool = (wish.length ? wish : placed).filter((p) => p.s.id !== selected);
+    const pool = (wish.length ? wish : placed).filter((p) => p.key !== selected);
     const pick = (pool.length ? pool : placed)[Math.floor(Math.random() * (pool.length || placed.length))];
-    setSelected(pick.s.id);
+    setSelected(pick.key);
     map.flyTo(pick.ll, Math.max(map.getZoom(), 15), { duration: 0.9 });
   }
 
-  const sel = placed.find((p) => p.s.id === selected);
+  const sel = placed.find((p) => p.key === selected);
+  const selOutlet = sel?.outlet;
   const selSpot = sel?.s;
   const selScore = selSpot ? avgScore(selSpot) : null;
-  const station = selSpot?.mrt ? STATION_BY_NAME[selSpot.mrt] : undefined;
+  const stnName = selOutlet ? selOutlet.mrt : selSpot?.mrt;
+  const station = stnName ? STATION_BY_NAME[stnName] : undefined;
 
   return (
     <div className={`sgmap ${selected ? "has-card" : ""}`}>
@@ -328,11 +343,7 @@ export default function SgMap({
         <form className="sgmap-card near-ask" onSubmit={pickMrt}>
           <button type="button" className="x small" onClick={() => setAsking(null)} aria-label="close">×</button>
           <b>📍 {asking}</b>
-          <div className="order-add">
-            <input value={mrtText} onChange={(e) => setMrtText(e.target.value)} list="near-mrt" placeholder="e.g. Tanjong Pagar" autoFocus />
-            <datalist id="near-mrt">{STATION_NAMES.map((n) => <option key={n} value={n} />)}</datalist>
-            <button className="btn primary small" disabled={!STATION_NAMES.some((x) => x.toLowerCase() === mrtText.trim().toLowerCase())}>Go</button>
-          </div>
+          <StationField onChange={(_, text) => setMrtText(text)} onChoose={(st) => { if (st) { setNear({ ll: st.ll, label: `${st.n.trim()} MRT` }); setAsking(null); } }} placeholder="e.g. tanjong pagar, amk, jem" autoFocus />
         </form>
       )}
 
@@ -343,9 +354,9 @@ export default function SgMap({
             <button className="x small" onClick={() => setNear(null)} aria-label="close">×</button>
           </div>
           {closest.length ? closest.map((p) => (
-            <button key={p.s.id} className="near-row" onClick={() => { setSelected(p.s.id); mapRef.current?.flyTo(p.ll, Math.max(mapRef.current.getZoom(), 15), { duration: 0.7 }); }}>
-              <b className={`dot ${p.s.status === "visited" ? "v" : "w"}`} />
-              <span className="near-name">{p.s.name}</span>
+            <button key={p.key} className="near-row" onClick={() => { setSelected(p.key); mapRef.current?.flyTo(p.ll, Math.max(mapRef.current.getZoom(), 15), { duration: 0.7 }); }}>
+              <b className={`dot ${(p.outlet ? p.outlet.been : p.s.status === "visited") ? "v" : "w"}`} />
+              <span className="near-name">{p.s.name}{p.outlet ? <small> · {p.outlet.n}</small> : null}</span>
               <span className="near-d">{fmtDist(p.d)}{p.d < 2500 ? ` · ${walkMins(p.d)} min walk` : ""}</span>
             </button>
           )) : <p className="meta">No places on the map yet.</p>}
@@ -364,7 +375,13 @@ export default function SgMap({
             )}
             <button className="x small" onClick={(e) => { e.stopPropagation(); setSelected(null); }} aria-label="close">×</button>
           </div>
-          <h3>{selSpot.name}</h3>
+          <h3>{selSpot.name}{selOutlet && <small className="outlet-sub"> · {selOutlet.n}</small>}</h3>
+          {selOutlet && (
+            <p className="outlets-line">
+              <b>{selOutlet.been ? `✓ been to this outlet${selOutlet.been > 1 ? ` ${selOutlet.been}×` : ""}` : "not been to this outlet yet"}</b>
+              {" · "}{(selSpot.outlets ?? []).filter((o) => o.been).length} of {(selSpot.outlets ?? []).length} outlets
+            </p>
+          )}
           <p className="meta">
             {station && <>🚇 {station.n} · </>}
             {near && <>{fmtDist(distM(near.ll, sel!.ll))} away · </>}
@@ -379,10 +396,10 @@ export default function SgMap({
           )}
           <SpotDishes s={selSpot} max={4} />
           {selSpot.memory && <p className="memory">💌 {selSpot.memory}</p>}
-          {!sel?.exact && <p className="hint">📍 Shown near {selSpot.mrt} MRT. Open it to pin the exact spot.</p>}
+          {!sel?.exact && <p className="hint">📍 Shown near {station?.n.trim()} MRT. Open it to pin the exact spot.</p>}
           <div className="sgmap-card-actions">
             <a
-              href={selSpot.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selSpot.name + " Singapore")}`}
+              href={(!selOutlet && selSpot.mapsUrl) || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${selSpot.name}${selOutlet ? ` ${selOutlet.n}` : ""} Singapore`)}`}
               target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="btn ghost small"
             >
               Google Maps ↗
