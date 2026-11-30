@@ -1,5 +1,5 @@
 import { cleanAvatar, DEFAULT_AVATARS } from "./avatar";
-import type { Partner, Plan, Settings, Spot } from "./types";
+import type { Outlet, Partner, Plan, Settings, Spot } from "./types";
 import { STATION_BY_NAME, inSg } from "./stations";
 
 const str = (v: unknown, max = 2000) =>
@@ -70,6 +70,7 @@ export function cleanSpot(input: any, prev?: Spot): Spot | string {
     tags: tags.length ? tags : undefined,
     photos: photos.length ? photos : undefined,
     visitLog: visitLog.length ? visitLog : undefined,
+    outlets: cleanOutlets(input?.outlets),
     orders: Array.isArray(input?.orders)
       ? input.orders
           .map((o: any) => ({ d: str(o?.d, 40), ...(o?.fav === true ? { fav: true } : {}) }))
@@ -77,6 +78,32 @@ export function cleanSpot(input: any, prev?: Spot): Spot | string {
           .slice(0, 12)
       : undefined,
   };
+}
+
+export const MAX_OUTLETS = 15;
+
+function cleanOutlets(v: unknown): Outlet[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const seen = new Set<string>();
+  const out: Outlet[] = [];
+  for (const o of v as any[]) {
+    const n = str(o?.n, 40);
+    if (!n || seen.has(n.toLowerCase())) continue;
+    seen.add(n.toLowerCase());
+    const been = Math.round(num(o?.been, 0, 999) ?? 0);
+    out.push({
+      id: typeof o?.id === "string" && /^[\w-]{1,60}$/.test(o.id) ? o.id : crypto.randomUUID(),
+      n,
+      ...(typeof o?.mrt === "string" && STATION_BY_NAME[o.mrt] ? { mrt: o.mrt } : {}),
+      ...(typeof o?.lat === "number" && typeof o?.lng === "number" && inSg(o.lat, o.lng)
+        ? { lat: Math.round(o.lat * 1e6) / 1e6, lng: Math.round(o.lng * 1e6) / 1e6 }
+        : {}),
+      ...(been ? { been } : {}),
+      ...(been && typeof o?.last === "string" && DAY.test(o.last) ? { last: o.last } : {}),
+    });
+    if (out.length >= MAX_OUTLETS) break;
+  }
+  return out.length ? out : undefined;
 }
 
 export function cleanSettings(body: any): Settings {
