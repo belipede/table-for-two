@@ -27,6 +27,18 @@ export interface Spot {
   tags?: string[]; // hawker, supper, date night…
   photos?: string[]; // asset ids
   visitLog?: string[]; // yyyy-mm-dd of each visit we logged
+  outlets?: Outlet[]; // for chains: the branches, and which ones we've been to
+}
+
+/** One branch of a chain. */
+export interface Outlet {
+  id: string;
+  n: string; // e.g. "Suntec City"
+  mrt?: string;
+  lat?: number;
+  lng?: number;
+  been?: number; // times we've been to this outlet
+  last?: string; // yyyy-mm-dd, last time at this outlet
 }
 
 /** A date on the calendar. Kept apart from spots so activities and pop-ups can join later. */

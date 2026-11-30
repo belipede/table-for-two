@@ -158,7 +158,7 @@ export default function FoodApp({
       if (tag && !s.tags?.includes(tag)) return false;
       if (price && s.price !== price) return false;
       if (needle) {
-        const hay = [s.name, s.area, s.mrt, s.dishes, s.memory, s.notes.a, s.notes.b, ...s.cuisine, ...(s.tags ?? []), ...(s.orders ?? []).map((o) => o.d)]
+        const hay = [s.name, s.area, s.mrt, s.dishes, s.memory, s.notes.a, s.notes.b, ...s.cuisine, ...(s.tags ?? []), ...(s.orders ?? []).map((o) => o.d), ...(s.outlets ?? []).flatMap((o) => [o.n, o.mrt])]
           .join(" ")
           .toLowerCase();
         if (!hay.includes(needle)) return false;
@@ -195,10 +195,11 @@ export default function FoodApp({
     setEditing(null);
   }
 
-  async function addVisit(s: Spot) {
+  async function addVisit(s: Spot, outletId?: string) {
     const today = todayStr();
     const log = s.visitLog?.length ? s.visitLog : s.visitedOn ? [s.visitedOn] : [];
-    await api().saveSpot({ ...s, visits: (s.visits ?? 1) + 1, visitedOn: today, visitLog: [...log, today] }).catch(() => {});
+    const outlets = s.outlets?.map((o) => (o.id === outletId ? { ...o, been: (o.been ?? 0) + 1, last: today } : o));
+    await api().saveSpot({ ...s, outlets, visits: (s.visits ?? 1) + 1, visitedOn: today, visitLog: [...log, today] }).catch(() => {});
   }
 
   async function toggleWant(s: Spot) {
@@ -425,7 +426,7 @@ export default function FoodApp({
               onOpen={() => setEditing({ spot: s })}
               onWent={() => setEditing({ spot: s, markVisited: true })}
               onWant={() => toggleWant(s)}
-              onVisit={() => addVisit(s)}
+              onVisit={(o) => addVisit(s, o)}
               plan={plans.filter((p) => p.spotId === s.id && p.on >= todayStr()).sort((a, b) => a.on.localeCompare(b.on))[0]}
               onPlan={(p) => setPlanEdit(p ?? { kind: "makan", spotId: s.id, title: s.name })}
             />
@@ -546,9 +547,12 @@ function Card({
   names: Record<Partner, string>;
   onOpen: () => void;
   onWent: () => void;
-  onVisit: () => void;
+  onVisit: (outletId?: string) => void;
   onWant: () => void;
 }) {
+  const [pickOutlet, setPickOutlet] = useState(false);
+  const outlets = s.outlets ?? [];
+  const beenOutlets = outlets.filter((o) => o.been);
   const score = avgScore(s);
   const visited = s.status === "visited";
   const bothWant = s.wants.a && s.wants.b;
@@ -611,6 +615,12 @@ function Card({
         </div>
       )}
 
+      {outlets.length > 0 && (
+        <p className="outlets-line" title={outlets.map((o) => `${o.been ? "✓" : "○"} ${o.n}`).join("\n")}>
+          <b>🏬 {beenOutlets.length} of {outlets.length} outlets</b>
+          {beenOutlets.length > 0 && <> · {beenOutlets.slice(0, 3).map((o) => o.n).join(", ")}{beenOutlets.length > 3 ? ` +${beenOutlets.length - 3}` : ""}</>}
+        </p>
+      )}
       {!!s.orders?.length && <OrderChips orders={s.orders} max={3} />}
       {s.dishes && (
         <p className="dishes">
@@ -655,11 +665,22 @@ function Card({
             <a href={s.mapsUrl} target="_blank" rel="noreferrer" className="want icon" title="Open in maps" aria-label="Open in maps">📍</a>
           )}
           {visited ? (
-            <button className="want" onClick={onVisit} title="We went again today">+1 visit</button>
+            <button className="want" onClick={() => (outlets.length ? setPickOutlet((v) => !v) : onVisit())} title="We went again today" aria-expanded={outlets.length ? pickOutlet : undefined}>+1 visit</button>
           ) : (
             <button className="went" onClick={onWent}>We went!</button>
           )}
         </div>
+        {pickOutlet && (
+          <div className="outlet-pick" role="group" aria-label="Which outlet?">
+            <span>Which outlet?</span>
+            {outlets.map((o) => (
+              <button key={o.id} className={`chip-btn ${o.been ? "been" : ""}`} onClick={() => { setPickOutlet(false); onVisit(o.id); }}>
+                {o.been ? "✓ " : ""}{o.n}
+              </button>
+            ))}
+            <button className="chip-btn ghost" onClick={() => { setPickOutlet(false); onVisit(); }}>another one</button>
+          </div>
+        )}
       </div>
     </article>
   );
