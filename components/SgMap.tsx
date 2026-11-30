@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type * as Leaflet from "leaflet";
 import { createBaseMap, escapeHtml } from "@/lib/basemap";
 import { avatarSvg, type Avatar } from "@/lib/avatar";
-import OrderChips from "./OrderChips";
+import { SpotDishes } from "./OrderChips";
 import { api } from "@/lib/api";
 import { STATION_BY_NAME, findStation, inSg } from "@/lib/stations";
 import StationField from "./StationField";
@@ -394,8 +394,7 @@ export default function SgMap({
               {selSpot.photos.slice(0, 4).map((id) => <img key={id} src={api().photoUrl(id)} alt="" />)}
             </div>
           )}
-          {!!selSpot.orders?.length && <OrderChips orders={selSpot.orders} max={4} />}
-          {selSpot.dishes && <p className="dishes"><b>Must order:</b> {selSpot.dishes}</p>}
+          <SpotDishes s={selSpot} max={4} />
           {selSpot.memory && <p className="memory">💌 {selSpot.memory}</p>}
           {!sel?.exact && <p className="hint">📍 Shown near {station?.n.trim()} MRT. Open it to pin the exact spot.</p>}
           <div className="sgmap-card-actions">

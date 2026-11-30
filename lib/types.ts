@@ -15,7 +15,7 @@ export interface Spot {
   createdAt: number;
   updatedAt: number;
   mapsUrl?: string;
-  dishes?: string; // must-order dishes
+  dishes?: string; // old free-text must-order dishes (now mustTry / wantTry)
   ratings: Partial<Record<Partner, number>>; // 0-10
   notes: Partial<Record<Partner, string>>;
   wants: Partial<Record<Partner, boolean>>; // "I want to go too"
@@ -23,7 +23,9 @@ export interface Spot {
   memory?: string; // date memory
   ourSpot?: boolean; // a forever favourite
   visits?: number; // how many times we've been
-  orders?: Order[]; // what we usually get
+  orders?: Order[]; // dishes we tried
+  mustTry?: Order[]; // dishes we must get
+  wantTry?: Order[]; // dishes we want to try
   tags?: string[]; // hawker, supper, date night…
   photos?: string[]; // asset ids
   visitLog?: string[]; // yyyy-mm-dd of each visit we logged
@@ -59,6 +61,7 @@ export interface Plan {
 export interface Order {
   d: string; // the dish
   fav?: boolean; // get this again
+  p?: number; // price in SGD
 }
 
 export interface Settings {

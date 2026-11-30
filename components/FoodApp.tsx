@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 import { AREAS, PRICE, avgScore, type Partner, type Plan, type Settings, type Spot } from "@/lib/types";
 import SpotForm from "./SpotForm";
 import SgMap from "./SgMap";
-import OrderChips from "./OrderChips";
+import { SpotDishes, dishLists } from "./OrderChips";
 import AvatarEditor from "./AvatarEditor";
 import { DEFAULT_AVATARS, avatarSvg } from "@/lib/avatar";
 import { ls } from "@/lib/api";
@@ -158,7 +158,7 @@ export default function FoodApp({
       if (tag && !s.tags?.includes(tag)) return false;
       if (price && s.price !== price) return false;
       if (needle) {
-        const hay = [s.name, s.area, s.mrt, s.dishes, s.memory, s.notes.a, s.notes.b, ...s.cuisine, ...(s.tags ?? []), ...(s.orders ?? []).map((o) => o.d), ...(s.outlets ?? []).flatMap((o) => [o.n, o.mrt])]
+        const hay = [s.name, s.area, s.mrt, s.dishes, s.memory, s.notes.a, s.notes.b, ...s.cuisine, ...(s.tags ?? []), ...[...(s.orders ?? []), ...(s.mustTry ?? []), ...(s.wantTry ?? [])].map((o) => o.d), ...(s.outlets ?? []).flatMap((o) => [o.n, o.mrt])]
           .join(" ")
           .toLowerCase();
         if (!hay.includes(needle)) return false;
@@ -482,7 +482,11 @@ export default function FoodApp({
                   {spin.cuisine.length ? ` · ${spin.cuisine.join(", ")}` : ""}
                 </p>
                 {spin.wants.a && spin.wants.b && <p className="both">You both want this one 💞</p>}
-                {spin.dishes && <p>Must order: {spin.dishes}</p>}
+                {(() => {
+                  const { must, want } = dishLists(spin);
+                  const l = [...must, ...want].slice(0, 3).map((o) => o.d);
+                  return l.length ? <p>Must try: {l.join(", ")}</p> : null;
+                })()}
                 <div className="cta-row center">
                   {spin.mapsUrl && (
                     <a className="btn primary" href={spin.mapsUrl} target="_blank" rel="noreferrer">
@@ -621,12 +625,7 @@ function Card({
           {beenOutlets.length > 0 && <> · {beenOutlets.slice(0, 3).map((o) => o.n).join(", ")}{beenOutlets.length > 3 ? ` +${beenOutlets.length - 3}` : ""}</>}
         </p>
       )}
-      {!!s.orders?.length && <OrderChips orders={s.orders} max={3} />}
-      {s.dishes && (
-        <p className="dishes">
-          <b>Must order</b> {s.dishes}
-        </p>
-      )}
+      <SpotDishes s={s} max={3} />
       {(s.notes.a || s.notes.b) && (
         <div className="notes">
           {(["a", "b"] as const).map(
