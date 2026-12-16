@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Icon from "./Icon";
 import type { Order, Spot } from "@/lib/types";
 
 /** "$8" or "$5.50". */
@@ -107,7 +108,7 @@ export function DishEditor({
               </button>
               {onTried && (
                 <button type="button" className="tried" aria-label={`we tried ${o.d}`} title="we tried this"
-                  onClick={() => onTried(o)}>✓</button>
+                  onClick={() => onTried(o)}><Icon name="check" size={13} /></button>
               )}
               <button type="button" className="rm" aria-label={`remove ${o.d}`} onClick={() => onChange(items.filter((_, j) => j !== i))}>×</button>
             </span>
@@ -116,12 +117,12 @@ export function DishEditor({
       )}
       {items.length < 12 && (
         <div className="order-add">
-          <input value={dish} maxLength={60} placeholder={placeholder ?? "e.g. char kway teow, less oil"}
+          <input value={dish} maxLength={60} placeholder={placeholder ?? "e.g. Char kway teow, less oil"}
             onChange={(e) => setDish(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
           <span className="price-in">
             <i>$</i>
-            <input value={price} inputMode="decimal" placeholder="price" aria-label="price in SGD"
+            <input value={price} inputMode="decimal" placeholder="Price" aria-label="price in SGD"
               onChange={(e) => setPrice(e.target.value.replace(/[^0-9.]/g, "").slice(0, 7))}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
           </span>

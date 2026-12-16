@@ -17,7 +17,7 @@ export default function Login() {
     });
     if (res.ok) location.reload();
     else {
-      setErr((await res.json()).error ?? "Nope");
+      setErr((await res.json()).error ?? "That passcode didn't work");
       setBusy(false);
     }
   }
@@ -25,19 +25,18 @@ export default function Login() {
   return (
     <main className="login">
       <form onSubmit={submit} className="login-card">
-        <div className="login-emoji">🍜💕</div>
         <h1>Table for Two</h1>
-        <p>Just for us. What's our secret word?</p>
+        <p>Enter our passcode to open the list.</p>
         <input
           type="password"
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder="secret word"
+          placeholder="Passcode"
           autoFocus
         />
         {err && <div className="err">{err}</div>}
         <button className="btn primary" disabled={busy || !code}>
-          {busy ? "Checking…" : "Let us in"}
+          {busy ? "Checking…" : "Open"}
         </button>
       </form>
     </main>

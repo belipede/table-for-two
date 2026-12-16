@@ -16,11 +16,10 @@ const DEFAULT_SETTINGS: Settings = { names: { a: "Ben", b: "Ris" } };
 const plain = <T,>(o: T): T => JSON.parse(JSON.stringify(o));
 const root = createRoot(document.getElementById("root")!);
 
-function Notice({ emoji, title, text }: { emoji: string; title: string; text: string }) {
+function Notice({ title, text }: { title: string; text: string }) {
   return (
     <main className="login">
       <div className="login-card">
-        <div className="login-emoji">{emoji}</div>
         <h1>{title}</h1>
         <p>{text}</p>
       </div>
@@ -37,14 +36,14 @@ async function waitForClaude(): Promise<Window["claude"] | null> {
 }
 
 async function boot() {
-  root.render(<Notice emoji="🍜" title="Table for Two" text="Setting the table…" />);
+  root.render(<Notice title="Table for Two" text="Loading…" />);
   const claude = await waitForClaude();
   const [db, user] = claude
     ? await Promise.all([claude.use("db"), claude.use("user")])
     : [null, null];
   if (!db) {
     root.render(
-      <Notice emoji="🔒" title="Just for us" text="Sign in to Claude with the account this list was shared with, then open it again." />
+      <Notice title="Sign in needed" text="Sign in to Claude with the account this list was shared with, then open it again." />
     );
     return;
   }

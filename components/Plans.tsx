@@ -5,11 +5,10 @@ import { fmtDay, todayStr } from "@/lib/sg";
 import type { Partner, Plan, PlanKind, Spot } from "@/lib/types";
 
 const KINDS: [PlanKind, string][] = [
-  ["makan", "🍜 Makan"],
-  ["activity", "🎳 Activity"],
-  ["popup", "🎪 Pop-up"],
+  ["makan", "Food"],
+  ["activity", "Activity"],
+  ["popup", "Pop-up"],
 ];
-export const KIND_EMOJI: Record<PlanKind, string> = { makan: "🍜", activity: "🎳", popup: "🎪" };
 
 function nextSaturday() {
   const d = new Date();
@@ -81,8 +80,7 @@ export function PlanModal({
     return (
       <div className="overlay" onClick={onClose}>
         <div className="modal spin" onClick={(e) => e.stopPropagation()}>
-          <div className="spin-emoji">📅</div>
-          <h2>Confirm plus chop!</h2>
+          <h2>Date saved</h2>
           <p className="meta">{saved.title} · {fmtDay(saved.on)}{saved.at ? `, ${fmtTime(saved.at)}` : ""}</p>
           <div className="cta-row center">
             <button className="btn ghost" onClick={async () => {
@@ -109,9 +107,9 @@ export function PlanModal({
           <label>
             Where
             <select value={p.spotId ?? ""} onChange={(e) => setP((x) => ({ ...x, spotId: e.target.value || undefined, title: spots.find((s) => s.id === e.target.value)?.name }))} required>
-              <option value="">Pick a place…</option>
+              <option value="">Choose a place</option>
               {sorted.map((s) => (
-                <option key={s.id} value={s.id}>{s.status === "wishlist" ? "📌 " : "🍽️ "}{s.name}</option>
+                <option key={s.id} value={s.id}>{s.name}{s.status === "wishlist" ? " (to try)" : ""}</option>
               ))}
             </select>
           </label>
@@ -124,7 +122,7 @@ export function PlanModal({
             </label>
             <label>
               Theme (optional)
-              <input value={p.theme ?? ""} onChange={(e) => set("theme", e.target.value)} maxLength={40} placeholder="Christmas, CNY, Deepavali, rainy day…" />
+              <input value={p.theme ?? ""} onChange={(e) => set("theme", e.target.value)} maxLength={40} placeholder="Christmas, CNY, Deepavali, rainy day" />
             </label>
           </>
         )}
@@ -140,7 +138,7 @@ export function PlanModal({
         </div>
         <label>
           Note (optional)
-          <input value={p.note ?? ""} onChange={(e) => set("note", e.target.value)} maxLength={200} placeholder="go early, the queue damn long" />
+          <input value={p.note ?? ""} onChange={(e) => set("note", e.target.value)} maxLength={200} placeholder="Go before 6pm, the queue gets long" />
         </label>
         {err && <div className="err">{err}</div>}
         <div className="form-actions">
@@ -151,7 +149,7 @@ export function PlanModal({
               <button type="button" className="btn ghost del" onClick={() => setConfirmDel(true)}>Cancel plan</button>
             ))}
           <span className="spacer" />
-          <button className="btn primary" disabled={busy}>{busy ? "Saving…" : p.id ? "Save" : "Chope this date"}</button>
+          <button className="btn primary" disabled={busy}>{busy ? "Saving…" : p.id ? "Save" : "Save date"}</button>
         </div>
       </form>
     </div>
@@ -181,9 +179,9 @@ export function Upcoming({
         const s = spots.find((x) => x.id === p.spotId);
         return (
           <div key={p.id} className="up-ask">
-            <span>Eh, did we go to <b>{p.title}</b> on {fmtDay(p.on)}?</span>
+            <span>Did we go to <b>{p.title}</b> on {fmtDay(p.on)}?</span>
             <div className="up-ask-btns">
-              <button className="went" onClick={() => (s && p.kind === "makan" ? onWent(s, p) : api().deletePlan(p.id))}>Yes we went!</button>
+              <button className="went" onClick={() => (s && p.kind === "makan" ? onWent(s, p) : api().deletePlan(p.id))}>Yes, log it</button>
               <button className="want" onClick={() => api().deletePlan(p.id)}>Didn't happen</button>
             </div>
           </div>
@@ -191,14 +189,14 @@ export function Upcoming({
       })}
       {next.length > 0 && (
         <>
-          <span className="eyebrow">coming up</span>
+          <span className="eyebrow">Coming up</span>
           <div className="up-row">
             {next.map((p) => {
               const d = daysTo(p.on);
               return (
                 <button key={p.id} className={`up-card ${p.kind}`} onClick={() => onEdit(p)}>
                   <span className="up-when">{d === 0 ? "Today" : d === 1 ? "Tomorrow" : fmtDay(p.on)}{p.at ? ` · ${fmtTime(p.at)}` : ""}</span>
-                  <span className="up-title">{KIND_EMOJI[p.kind]} {p.title}</span>
+                  <span className="up-title">{p.title}</span>
                   {p.theme && <span className="up-theme">{p.theme}</span>}
                   {d > 1 && <span className="up-count">in {d} days</span>}
                 </button>

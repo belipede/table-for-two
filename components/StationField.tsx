@@ -22,7 +22,7 @@ export default function StationField({
   value,
   onChange,
   near,
-  placeholder = "type a bit, e.g. tiong b, amk, suntec",
+  placeholder = "Station, e.g. Tiong Bahru",
   autoFocus,
   onChoose,
 }: {
@@ -63,7 +63,6 @@ export default function StationField({
   return (
     <div className="stn-field">
       <div className="stn-input">
-        <span className="stn-icon" aria-hidden="true">🚇</span>
         <input
           value={text}
           onChange={(e) => type(e.target.value)}
@@ -196,10 +195,10 @@ export function StationMapPicker({
     <div className="overlay top" onClick={onClose}>
       <div className="modal picker stn-picker" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="x" onClick={onClose} aria-label="close">×</button>
-        <h2>Which MRT? 🚇</h2>
+        <h2>Nearest MRT</h2>
         <p className="meta">Tap a station on the map, or search for it.</p>
         <div className="stn-search">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="search, e.g. bugis, amk, NS24" aria-label="search stations"
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Station name or code, e.g. NS24" aria-label="search stations"
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (hits[0]) go(hits[0]); } }} />
           {hits.length > 0 && (
             <div className="stn-sugg">
@@ -211,7 +210,7 @@ export function StationMapPicker({
         </div>
         <div className="picker-map">
           <div ref={el} className="sgmap-canvas" />
-          {!ready && <div className="sgmap-loading">Unfolding the map… 🗺️</div>}
+          {!ready && <div className="sgmap-loading">Loading map…</div>}
           <div className="sgmap-ctl">
             <button type="button" onClick={() => mapRef.current?.zoomIn()}>+</button>
             <button type="button" onClick={() => mapRef.current?.zoomOut()}>−</button>

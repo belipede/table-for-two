@@ -13,6 +13,7 @@ import { Lightbox } from "./Photos";
 import { PlanModal, Upcoming, fmtTime } from "./Plans";
 import YearModal from "./YearModal";
 import TrailsModal, { trailItemToSpot } from "./TrailsModal";
+import Icon from "./Icon";
 
 type Theme = "system" | "light" | "dark";
 
@@ -227,12 +228,11 @@ export default function FoodApp({
     return (
       <main className="who">
         <div className="who-card">
-          <div className="login-emoji">👋</div>
-          <h1>Who's hungry?</h1>
-          <p>So we know whose ratings are whose. (Saved on this device.)</p>
+          <h1>Who's using this phone?</h1>
+          <p>Your ratings and notes are saved under your name. You only pick once on this device.</p>
           <div className="who-btns">
-            <button className="btn primary big" onClick={() => pickMe("a")}>I'm {names.a}</button>
-            <button className="btn primary big alt" onClick={() => pickMe("b")}>I'm {names.b}</button>
+            <button className="btn ghost big" onClick={() => pickMe("a")}>I'm {names.a}</button>
+            <button className="btn ghost big" onClick={() => pickMe("b")}>I'm {names.b}</button>
           </div>
         </div>
       </main>
@@ -260,56 +260,47 @@ export default function FoodApp({
               <span className="pair-b" dangerouslySetInnerHTML={{ __html: avatarSvg(avs.b, { size: 34 }) }} />
             </div>
             <div>
-              <h1>
-                <span className="pa">{names.a}</span> <span className="amp">&amp;</span> <span className="pb">{names.b}</span>
-              </h1>
+              <h1>{names.a} &amp; {names.b}</h1>
               <p className="tagline">
-                <span className="tag-intro">a table for two{daysTogether != null && " · "}</span>
-                {daysTogether != null && <>{daysTogether.toLocaleString()} days of makan together</>}
+                {daysTogether != null ? `${daysTogether.toLocaleString()} days together` : "Our food list"}
               </p>
             </div>
           </div>
           <div className="hero-actions">
-            <button className="btn primary desk-only" onClick={() => setEditing({ spot: null })}>+ Add a spot</button>
+            <button className="btn primary desk-only" onClick={() => setEditing({ spot: null })}>Add a spot</button>
             <button className="icon-btn" onClick={flipTheme} aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} title={dark ? "Light mode" : "Dark mode"}>
-              {dark ? "☀" : "☾"}
+              <Icon name={dark ? "sun" : "moon"} />
             </button>
             <button className="icon-btn" onClick={() => setShowSettings(true)} aria-label="About us and settings" title="About us">
-              ⚙︎
+              <Icon name="gear" />
             </button>
           </div>
         </div>
 
+        <section className="key-stat" aria-label="Places we've eaten">
+          <span className="key-l">Places we've eaten together</span>
+          <b className="key-n">{stats.visited}</b>
+          {stats.picky ? (
+            <span className="key-t">{stats.picky} rates tougher: {names.a} {stats.avgA?.toFixed(1)}, {names.b} {stats.avgB?.toFixed(1)}</span>
+          ) : null}
+        </section>
         <dl className="stats">
-          <Stat n={stats.visited} label="makan-ed" />
-          <Stat n={stats.wishlist} label="to try" />
-          <Stat n={stats.ours} label="our spots" />
-          <Stat n={stats.agreePct != null ? `${stats.agreePct}%` : "–"} label="taste-match" />
+          <Stat n={stats.wishlist} label="To try" />
+          <Stat n={stats.ours} label="Our spots" />
+          <Stat n={stats.agreePct != null ? `${stats.agreePct}%` : "–"} label="Scores agree" />
         </dl>
-        {stats.picky && (
-          <p className="picky">
-            <b>{stats.picky}</b> is the tougher critic ({names.a} {stats.avgA?.toFixed(1)} · {names.b} {stats.avgB?.toFixed(1)})
-          </p>
-        )}
 
-        <button className="tonight" onClick={spinTonight}>
-          <span className="tonight-die" aria-hidden="true">🎲</span>
-          <span className="tonight-txt">
-            <b>Where we makan tonight?</b>
-            <small>Let fate pick from our wishlist</small>
-          </span>
-          <span className="tonight-go" aria-hidden="true">→</span>
-        </button>
+        <button className="btn ghost tonight" onClick={spinTonight}>Pick a place for tonight</button>
         <div className="quick-row">
-          <button onClick={() => setPlanEdit({})}><span className="qi" aria-hidden="true">📅</span> Plan a date</button>
-          <button onClick={() => setShowTrails(true)}><span className="qi" aria-hidden="true">🏆</span> Makan trails</button>
-          <button onClick={() => setShowYear(true)}><span className="qi" aria-hidden="true">✨</span> Our year</button>
+          <button className="btn text" onClick={() => setPlanEdit({})}>Plan a date</button>
+          <button className="btn text" onClick={() => setShowTrails(true)}>Food trails</button>
+          <button className="btn text" onClick={() => setShowYear(true)}>Our year</button>
         </div>
       </header>
 
       <div className="dock">
         <button className="btn primary dock-add" onClick={() => setEditing({ spot: null })}>
-          + Add a spot
+          Add a spot
         </button>
       </div>
 
@@ -321,13 +312,13 @@ export default function FoodApp({
       />
 
       <div className="toolbar" ref={toolbarRef}>
-        <nav className="tabs" aria-label="Which spots">
+        <nav className="tabs" aria-label="Which places">
           {(
             [
               ["all", "All"],
               ["visited", "Been"],
               ["wishlist", "To try"],
-              ["ours", "Ours ♥"],
+              ["ours", "Ours"],
             ] as [Tab, string][]
           ).map(([k, label]) => (
             <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)} aria-pressed={tab === k}>
@@ -339,13 +330,13 @@ export default function FoodApp({
           <input
             className="search"
             type="search"
-            placeholder="Search spots"
+            placeholder="Search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             aria-label="Search"
           />
           <button className={`filter-btn ${showFilters || activeFilters ? "on" : ""}`} onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters}>
-            Filters{activeFilters > 0 && <span className="filter-n">{activeFilters}</span>}
+            {activeFilters > 0 ? `Filters (${activeFilters})` : "Filters"}
           </button>
           <div className="view-toggle" role="group" aria-label="View">
             <button className={view === "list" ? "on" : ""} onClick={() => setView("list")}>List</button>
@@ -403,16 +394,10 @@ export default function FoodApp({
         <SgMap spots={shown} names={names} avatars={settings.avatars ?? DEFAULT_AVATARS} onDressUp={() => setShowSettings(true)} onOpen={(s) => setEditing({ spot: s })} />
       ) : shown.length === 0 ? (
         <div className="empty">
-          <div className="empty-emoji">{spots.length ? "🔍" : "🥢"}</div>
           {spots.length ? (
-            <p>Nothing matches leh. Try loosening the filters.</p>
+            <p>No places match. Try removing a filter.</p>
           ) : (
-            <>
-              <p>Our list is empty! Add the first place you two loved, or one you're craving.</p>
-              <button className="btn primary" onClick={() => setEditing({ spot: null })}>
-                + Add our first spot
-              </button>
-            </>
+            <p>No places yet. Add one you've eaten at together, or one you want to try.</p>
           )}
         </div>
       ) : (
@@ -434,7 +419,7 @@ export default function FoodApp({
         </section>
       )}
 
-      <footer className="foot">made with 🍜, 🧋 and 💕 in Singapore · {names.a} &amp; {names.b}</footer>
+      <footer className="foot">Table for Two · {names.a} &amp; {names.b} · Singapore</footer>
 
       {planEdit && <PlanModal initial={planEdit} spots={spots} me={me} onClose={() => setPlanEdit(null)} />}
       {showYear && <YearModal spots={spots} names={names} onClose={() => setShowYear(false)} />}
@@ -468,20 +453,18 @@ export default function FoodApp({
           <div className="modal spin" onClick={(e) => e.stopPropagation()}>
             {spin === "none" ? (
               <>
-                <div className="spin-emoji">🤷</div>
-                <h2>Wishlist empty leh</h2>
-                <p>Add a few places you want to try, then let fate decide. Or check out the makan trails for ideas.</p>
+                <h2>Nothing to pick from</h2>
+                <p>Add a few places you want to try first. Food trails has ideas.</p>
               </>
             ) : (
               <>
-                <div className="spin-emoji">🎉</div>
-                <p className="eyebrow">tonight we makan at</p>
+                <p className="eyebrow">Tonight's pick</p>
                 <h2>{spin.name}</h2>
                 <p className="meta">
-                  {spin.mrt ? `🚇 ${spin.mrt}` : spin.area} · {PRICE[spin.price - 1]} {PRICE_SG[spin.price - 1]?.d}
+                  {spin.mrt ? `${spin.mrt} MRT` : spin.area} · {PRICE[spin.price - 1]} {PRICE_SG[spin.price - 1]?.d}
                   {spin.cuisine.length ? ` · ${spin.cuisine.join(", ")}` : ""}
                 </p>
-                {spin.wants.a && spin.wants.b && <p className="both">You both want this one 💞</p>}
+                {spin.wants.a && spin.wants.b && <p className="both">You both want to go here</p>}
                 {(() => {
                   const { must, want } = dishLists(spin);
                   const l = [...must, ...want].slice(0, 3).map((o) => o.d);
@@ -490,14 +473,14 @@ export default function FoodApp({
                 <div className="cta-row center">
                   {spin.mapsUrl && (
                     <a className="btn primary" href={spin.mapsUrl} target="_blank" rel="noreferrer">
-                      Take us there 📍
+                      Open in Google Maps
                     </a>
                   )}
-                  <button className="btn ghost" onClick={() => { setPlanEdit({ kind: "makan", spotId: spin.id, title: spin.name }); setSpin(null); }}>
-                    📅 Plan it
+                  <button className={`btn ${spin.mapsUrl ? "ghost" : "primary"}`} onClick={() => { setPlanEdit({ kind: "makan", spotId: spin.id, title: spin.name }); setSpin(null); }}>
+                    Plan a date here
                   </button>
-                  <button className="btn ghost" onClick={spinTonight}>
-                    Spin again
+                  <button className="btn text" onClick={spinTonight}>
+                    Pick again
                   </button>
                 </div>
               </>
@@ -573,7 +556,6 @@ function Card({
       {!!s.photos?.length && (
         <div className="card-photo" onClick={(e) => { e.stopPropagation(); setLb(true); }}>
           <img src={api().photoUrl(s.photos[0])} alt="" loading="lazy" />
-          {s.photos.length > 1 && <span className="photo-count">📷 {s.photos.length}</span>}
         </div>
       )}
       {lb && s.photos && <Lightbox photos={s.photos} start={0} onClose={() => setLb(false)} />}
@@ -581,8 +563,8 @@ function Card({
         <div className="card-title">
           <span className={`status ${visited ? "v" : "w"}`}>
             <i aria-hidden="true" />
-            {visited ? `been ${s.visits && s.visits > 1 ? `${s.visits}×` : "together"}` : bothWant ? "we both want this" : "want to try"}
-            {s.ourSpot && <em className="ours-mark">· our spot ♥</em>}
+            {visited ? `Been ${s.visits && s.visits > 1 ? `${s.visits} times` : "once"}` : bothWant ? "You both want this" : "Want to try"}
+            {s.ourSpot && <em className="ours-mark">· Our spot</em>}
           </span>
           <h3>{s.name}</h3>
           <p className="meta">
@@ -621,7 +603,7 @@ function Card({
 
       {outlets.length > 0 && (
         <p className="outlets-line" title={outlets.map((o) => `${o.been ? "✓" : "○"} ${o.n}`).join("\n")}>
-          <b>🏬 {beenOutlets.length} of {outlets.length} outlets</b>
+          <b>{beenOutlets.length} of {outlets.length} outlets</b>
           {beenOutlets.length > 0 && <> · {beenOutlets.slice(0, 3).map((o) => o.n).join(", ")}{beenOutlets.length > 3 ? ` +${beenOutlets.length - 3}` : ""}</>}
         </p>
       )}
@@ -642,31 +624,31 @@ function Card({
 
       {plan && (
         <button className="plan-badge" onClick={(e) => { e.stopPropagation(); onPlan(plan); }}>
-          📅 {new Date(plan.on + "T00:00:00").toLocaleDateString("en-SG", { weekday: "short", day: "numeric", month: "short" })}{plan.at ? `, ${fmtTime(plan.at)}` : ""}
+          Planned {new Date(plan.on + "T00:00:00").toLocaleDateString("en-SG", { weekday: "short", day: "numeric", month: "short" })}{plan.at ? `, ${fmtTime(plan.at)}` : ""}
         </button>
       )}
 
       <div className="card-foot" onClick={(e) => e.stopPropagation()}>
-        <span className={`by ${s.addedBy}`}>{names[s.addedBy]}'s pick</span>
+        <span className={`by ${s.addedBy}`}>Added by {names[s.addedBy]}</span>
         <div className="foot-actions">
           {!visited && (
             <button
               className={`want ${s.wants[me] ? "on" : ""}`}
               onClick={onWant}
               aria-pressed={!!s.wants[me]}
-              title={s.wants[me] ? "un-want" : "I want to go too"}
+              title={s.wants[me] ? "Remove me from this" : "Mark that I want to go"}
             >
-              {s.wants[me] ? "♥" : "♡"} {bothWant ? "both" : s.wants[me] ? "me" : "me too"}
+              {s.wants[me] ? (bothWant ? "Both want" : "I want this") : "I want this too"}
             </button>
           )}
-          {!plan && <button className="want icon" onClick={() => onPlan()} title="Plan a date here" aria-label="Plan a date here">📅</button>}
+          {!plan && <button className="want icon" onClick={() => onPlan()} title="Plan a date here" aria-label="Plan a date here"><Icon name="calendar" size={16} /></button>}
           {s.mapsUrl && (
-            <a href={s.mapsUrl} target="_blank" rel="noreferrer" className="want icon" title="Open in maps" aria-label="Open in maps">📍</a>
+            <a href={s.mapsUrl} target="_blank" rel="noreferrer" className="want icon" title="Open in Google Maps" aria-label="Open in Google Maps"><Icon name="pin" size={16} /></a>
           )}
           {visited ? (
-            <button className="want" onClick={() => (outlets.length ? setPickOutlet((v) => !v) : onVisit())} title="We went again today" aria-expanded={outlets.length ? pickOutlet : undefined}>+1 visit</button>
+            <button className="want" onClick={() => (outlets.length ? setPickOutlet((v) => !v) : onVisit())} title="Log that we went again today" aria-expanded={outlets.length ? pickOutlet : undefined}>Log a visit</button>
           ) : (
-            <button className="went" onClick={onWent}>We went!</button>
+            <button className="went" onClick={onWent}>Mark as been</button>
           )}
         </div>
         {pickOutlet && (
@@ -674,10 +656,10 @@ function Card({
             <span>Which outlet?</span>
             {outlets.map((o) => (
               <button key={o.id} className={`chip-btn ${o.been ? "been" : ""}`} onClick={() => { setPickOutlet(false); onVisit(o.id); }}>
-                {o.been ? "✓ " : ""}{o.n}
+                {o.n}
               </button>
             ))}
-            <button className="chip-btn ghost" onClick={() => { setPickOutlet(false); onVisit(); }}>another one</button>
+            <button className="chip-btn ghost" onClick={() => { setPickOutlet(false); onVisit(); }}>Another outlet</button>
           </div>
         )}
       </div>
@@ -718,18 +700,17 @@ function SettingsModal({
           <button type="button" className="link" onClick={onSwitch}>I'm {settings.names[other(me)]} actually</button>
         </p>
         <label>
-          Partner one
+          Your names
           <input value={a} onChange={(e) => setA(e.target.value)} maxLength={30} />
         </label>
-        <label>
-          Partner two
+        <label aria-label="Second name">
           <input value={b} onChange={(e) => setB(e.target.value)} maxLength={30} />
         </label>
         <label>
           Together since (optional)
           <input type="date" value={since} onChange={(e) => setSince(e.target.value)} />
         </label>
-        <h3 className="av-title">Our little avatars</h3>
+        <h3 className="av-title">Avatars</h3>
         <AvatarEditor name={a} av={avs.a} onChange={(v) => setAvs({ ...avs, a: v })} />
         <AvatarEditor name={b} av={avs.b} onChange={(v) => setAvs({ ...avs, b: v })} />
         <div className="form-actions">

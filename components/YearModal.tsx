@@ -53,22 +53,24 @@ export default function YearModal({ spots, names, onClose }: { spots: Spot[]; na
     <div className="overlay" onClick={onClose}>
       <div className="modal year" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="x" onClick={onClose} aria-label="close">×</button>
-        <p className="eyebrow">{names.a} &amp; {names.b}'s</p>
-        <h2>Makan year in review</h2>
+        <h2 className="sub-title">Our year</h2>
         {years.length > 1 && (
           <div className="year-pick">
             {years.map((y) => <button key={y} className={y === year ? "on" : ""} onClick={() => setYear(y)}>{y}</button>)}
           </div>
         )}
         {!r.visits ? (
-          <p className="meta">No makan logged in {year} yet. Mark a place as been, or tap "+1 visit", and it shows up here.</p>
+          <p className="meta">Nothing logged in {year} yet. Mark a place as been, or tap Log a visit, and it shows up here.</p>
         ) : (
           <>
-            <div className="yr-big">
-              <div><b>{r.visits}</b><span>makan dates</span></div>
-              <div><b>{r.rows.length}</b><span>places</span></div>
-              <div><b>{r.newCount}</b><span>new to us</span></div>
+            <div className="key-stat">
+              <span className="key-l">Meals out together in {year}</span>
+              <b className="key-n">{r.visits}</b>
             </div>
+            <dl className="stats">
+              <div className="stat"><dd className="stat-n">{r.rows.length}</dd><dt className="stat-l">Places</dt></div>
+              <div className="stat"><dd className="stat-n">{r.newCount}</dd><dt className="stat-l">New to us</dt></div>
+            </dl>
             <div className="yr-bars" aria-label="visits by month">
               {r.months.map((n, i) => (
                 <div key={i} className="yr-bar" title={`${monthName(i)}: ${n}`}>
@@ -78,15 +80,15 @@ export default function YearModal({ spots, names, onClose }: { spots: Spot[]; na
               ))}
             </div>
             <ul className="yr-list">
-              {r.most && r.most.n > 1 && <li><span>🔁 Kept going back to</span><b>{r.most.s.name}</b><em>{r.most.n}×</em></li>}
-              {r.top && <li><span>🏆 Top rated</span><b>{r.top.s.name}</b><em>{avgScore(r.top.s)} · {scoreWord(avgScore(r.top.s))}</em></li>}
-              {r.fight && <li><span>⚔️ Biggest debate</span><b>{r.fight.s.name}</b><em>{names.a} {r.fight.s.ratings.a} vs {names.b} {r.fight.s.ratings.b}</em></li>}
-              {r.tag && <li><span>🏷️ Our vibe</span><b>{tagLabel(r.tag[0])}</b><em>{r.tag[1]}×</em></li>}
-              {r.cuisine && <li><span>🥢 Most eaten</span><b>{r.cuisine[0]}</b><em>{r.cuisine[1]}×</em></li>}
-              <li><span>🍜 Hawker vs ✨ atas</span><b>{r.hawker} : {r.atas}</b><em>{r.hawker >= r.atas ? "true blue Singaporeans" : "wah, very atas"}</em></li>
-              {r.mrts > 0 && <li><span>🚇 MRT stops makan-ed at</span><b>{r.mrts}</b><em>of 130+</em></li>}
-              <li><span>📆 Hungriest month</span><b>{monthName(r.busiest)}</b><em>{r.months[r.busiest]} {r.months[r.busiest] === 1 ? "date" : "dates"}</em></li>
-              <li><span>💸 Roughly spent</span><b>${r.spend.toLocaleString()}</b><em>for two, give or take</em></li>
+              {r.most && r.most.n > 1 && <li><span>Most visited</span><b>{r.most.s.name}</b><em>{r.most.n} times</em></li>}
+              {r.top && <li><span>Top rated</span><b>{r.top.s.name}</b><em>{avgScore(r.top.s)} · {scoreWord(avgScore(r.top.s))}</em></li>}
+              {r.fight && <li><span>Biggest disagreement</span><b>{r.fight.s.name}</b><em>{names.a} {r.fight.s.ratings.a} vs {names.b} {r.fight.s.ratings.b}</em></li>}
+              {r.tag && <li><span>Most used tag</span><b>{tagLabel(r.tag[0])}</b><em>{r.tag[1]} {r.tag[1] === 1 ? "visit" : "visits"}</em></li>}
+              {r.cuisine && <li><span>Most eaten cuisine</span><b>{r.cuisine[0]}</b><em>{r.cuisine[1]} {r.cuisine[1] === 1 ? "visit" : "visits"}</em></li>}
+              <li><span>Hawker vs fine dining</span><b>{r.hawker} : {r.atas}</b><em>visits</em></li>
+              {r.mrts > 0 && <li><span>MRT stations we ate near</span><b>{r.mrts}</b><em>of 130+</em></li>}
+              <li><span>Busiest month</span><b>{monthName(r.busiest)}</b><em>{r.months[r.busiest]} {r.months[r.busiest] === 1 ? "meal" : "meals"}</em></li>
+              <li><span>Estimated spend</span><b>S${r.spend.toLocaleString()}</b><em>for two, from price bands</em></li>
             </ul>
           </>
         )}

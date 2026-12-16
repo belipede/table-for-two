@@ -1,25 +1,25 @@
-// Singapore flavour: tags, price bands, score words, makan trails and distance helpers.
+// Singapore specifics: tags, price bands, score words, makan trails and distance helpers.
 import { STATION_BY_NAME } from "./stations";
 import type { Spot } from "./types";
 
-export const TAGS: { t: string; e: string }[] = [
-  { t: "Hawker", e: "🍜" },
-  { t: "Kopitiam", e: "☕" },
-  { t: "Zi char", e: "🦀" },
-  { t: "Supper", e: "🌙" },
-  { t: "Date night", e: "🕯️" },
-  { t: "Brunch", e: "🥞" },
-  { t: "Cafe", e: "🍰" },
-  { t: "Dessert", e: "🍧" },
-  { t: "Halal", e: "🟢" },
-  { t: "Atas", e: "✨" },
-  { t: "Hidden gem", e: "💎" },
-  { t: "Worth the queue", e: "⏳" },
-  { t: "Aircon", e: "❄️" },
-  { t: "Rainy day", e: "☔" },
+export const TAGS: { t: string }[] = [
+  { t: "Hawker" },
+  { t: "Kopitiam" },
+  { t: "Zi char" },
+  { t: "Supper" },
+  { t: "Date night" },
+  { t: "Brunch" },
+  { t: "Cafe" },
+  { t: "Dessert" },
+  { t: "Halal" },
+  { t: "Atas" },
+  { t: "Hidden gem" },
+  { t: "Worth the queue" },
+  { t: "Aircon" },
+  { t: "Rainy day" },
 ];
-export const TAG_EMOJI: Record<string, string> = Object.fromEntries(TAGS.map((x) => [x.t, x.e]));
-export const tagLabel = (t: string) => (TAG_EMOJI[t] ? `${TAG_EMOJI[t]} ${t}` : t);
+/** Tags show as plain words. */
+export const tagLabel = (t: string) => t;
 
 /** $ to $$$$ in Singapore money, per person. */
 export const PRICE_SG = [
@@ -48,7 +48,6 @@ export interface TrailItem {
 export interface Trail {
   id: string;
   name: string;
-  emoji: string;
   blurb: string;
   items: TrailItem[];
 }
@@ -64,7 +63,6 @@ export const TRAILS: Trail[] = [
   {
     id: "hawker",
     name: "Hawker centre trail",
-    emoji: "🍜",
     blurb: "The classic hawker centres every Singaporean has opinions about.",
     items: [
       T("Maxwell Food Centre", "Maxwell", ["Hawker"]),
@@ -82,7 +80,6 @@ export const TRAILS: Trail[] = [
   {
     id: "kopi",
     name: "Kopi & kaya toast",
-    emoji: "☕",
     blurb: "Old-school breakfast: soft-boiled eggs, kaya toast, kopi siew dai.",
     items: [
       T("Ya Kun Kaya Toast", "Telok Ayer", ["Kopitiam", "Brunch"], ["ya kun"]),
@@ -95,9 +92,8 @@ export const TRAILS: Trail[] = [
   },
   {
     id: "supper",
-    name: "Supper club",
-    emoji: "🌙",
-    blurb: "For when it's 11pm and someone says \"hungry leh\".",
+    name: "Late-night supper",
+    blurb: "Open late, for when it's 11pm and you're both hungry.",
     items: [
       T("Swee Choon Tim Sum", "Jalan Besar", ["Supper"], ["swee choon"]),
       T("Al-Azhar Eating Restaurant", "Beauty World", ["Supper", "Halal"], ["azhar"]),
@@ -110,7 +106,6 @@ export const TRAILS: Trail[] = [
   {
     id: "crab",
     name: "Chilli crab & zi char",
-    emoji: "🦀",
     blurb: "Big round tables, messy hands, extra mantou for the gravy.",
     items: [
       T("Jumbo Seafood", "Bayshore", ["Zi char", "Date night"], ["jumbo"]),
@@ -124,8 +119,7 @@ export const TRAILS: Trail[] = [
   {
     id: "dessert",
     name: "Dessert hop",
-    emoji: "🍧",
-    blurb: "Ice kacang, chendol, gelato: one more stop, the other stomach.",
+    blurb: "Ice kacang, chendol, gelato: a few stops in one evening.",
     items: [
       T("Mei Heong Yuen Dessert", "Chinatown", ["Dessert"], ["mei heong"]),
       T("Ah Chew Desserts", "Bugis", ["Dessert"], ["ah chew"]),

@@ -21,8 +21,8 @@ export function spotPosition(s: Spot, nthAtStation = 0): { ll: [number, number];
   return { ll: [st.ll[0] + Math.sin(a) * r, st.ll[1] + Math.cos(a) * r], exact: false };
 }
 
-const LINES = ["hungry already 🍜", "eat what ah? 🤔", "supper later? 🌙", "teh peng run? 🧋", "die liao, starving 😩", "you choose lah 💕", "dabao or dine in? 🥡"];
-const ARRIVE = ["shiok, this one! 😋", "jom, let's go 💕", "sedap sia 🤤", "date night? ✨", "can or not? 🥺", "queue also worth it ⏳"];
+const LINES = ["Hungry yet?", "What should we eat?", "Supper later?", "Teh peng run?", "You choose", "Takeaway or eat in?"];
+const ARRIVE = ["This one?", "Let's go", "Looks good", "Date night here?", "Worth the queue"];
 
 type Placed = { key: string; s: Spot; outlet?: Outlet; ll: [number, number]; exact: boolean };
 
@@ -151,7 +151,6 @@ export default function SgMap({
     if (!ready || !L || !map) return;
     const html = `<div class="couple">
         <div class="couple-say"></div>
-        <div class="couple-heart">♥</div>
         <div class="couple-pair">
           <div class="buddy a"><span class="buddy-name">${escapeHtml(names.a)}</span>${avatarSvg(avatars.a, { size: 40 })}</div>
           <div class="buddy b"><span class="buddy-name">${escapeHtml(names.b)}</span>${avatarSvg(avatars.b, { size: 40 })}</div>
@@ -304,7 +303,7 @@ export default function SgMap({
     <div className={`sgmap ${selected ? "has-card" : ""}`}>
       <div ref={el} className="sgmap-canvas" />
       <div className="sgmap-fog" aria-hidden="true" />
-      {!ready && <div className="sgmap-loading">Unfolding the map… 🗺️</div>}
+      {!ready && <div className="sgmap-loading">Loading map…</div>}
 
       <div className="sgmap-fabs">
         <button className={`fab ${near ? "on" : ""}`} onClick={findMe} title="What's near me?">
@@ -334,15 +333,15 @@ export default function SgMap({
       </div>
 
       <div className="sgmap-legend">
-        <span><b className="dot v" /> been together</span>
-        <span><b className="dot w" /> want to try</span>
-        {unplaced > 0 && <span className="muted">{unplaced} not on the map yet: give {unplaced > 1 ? "them" : "it"} a location or nearest MRT</span>}
+        <span><b className="dot v" /> Been together</span>
+        <span><b className="dot w" /> Want to try</span>
+        {unplaced > 0 && <span className="muted">{unplaced} not shown: add a pin or nearest MRT</span>}
       </div>
 
       {asking && (
         <form className="sgmap-card near-ask" onSubmit={pickMrt}>
           <button type="button" className="x small" onClick={() => setAsking(null)} aria-label="close">×</button>
-          <b>📍 {asking}</b>
+          <b>{asking}</b>
           <StationField onChange={(_, text) => setMrtText(text)} onChoose={(st) => { if (st) { setNear({ ll: st.ll, label: `${st.n.trim()} MRT` }); setAsking(null); } }} placeholder="e.g. tanjong pagar, amk, jem" autoFocus />
         </form>
       )}
@@ -366,10 +365,10 @@ export default function SgMap({
       {selSpot && (
         <div className="sgmap-card" onClick={() => onOpen(selSpot)}>
           <div className="sgmap-card-top">
-            <span className={`pill ${selSpot.status === "visited" ? "pill-v" : "pill-w"}`}>
-              {selSpot.status === "visited" ? "been together" : "want to try"}
+            <span className={`status ${selSpot.status === "visited" ? "v" : "w"}`}>
+              <i aria-hidden="true" />
+              {selSpot.status === "visited" ? "Been together" : "Want to try"}{selSpot.ourSpot ? " · Our spot" : ""}
             </span>
-            {selSpot.ourSpot && <span className="pill pill-o">our spot ♥</span>}
             {selScore != null && selSpot.status === "visited" && (
               <span className="score">{selScore}<small>/10</small><em className="score-word">{scoreWord(selScore)}</em></span>
             )}
@@ -378,14 +377,14 @@ export default function SgMap({
           <h3>{selSpot.name}{selOutlet && <small className="outlet-sub"> · {selOutlet.n}</small>}</h3>
           {selOutlet && (
             <p className="outlets-line">
-              <b>{selOutlet.been ? `✓ been to this outlet${selOutlet.been > 1 ? ` ${selOutlet.been}×` : ""}` : "not been to this outlet yet"}</b>
+              <b>{selOutlet.been ? `Been to this outlet${selOutlet.been > 1 ? ` ${selOutlet.been} times` : ""}` : "Not been to this outlet yet"}</b>
               {" · "}{(selSpot.outlets ?? []).filter((o) => o.been).length} of {(selSpot.outlets ?? []).length} outlets
             </p>
           )}
           <p className="meta">
-            {station && <>🚇 {station.n} · </>}
+            {station && <>{station.n.trim()} MRT · </>}
             {near && <>{fmtDist(distM(near.ll, sel!.ll))} away · </>}
-            {selSpot.status === "visited" && <>been {selSpot.visits ?? 1}× · </>}
+            {selSpot.status === "visited" && <>been {selSpot.visits ?? 1}x · </>}
             {PRICE[selSpot.price - 1]}
             {selSpot.cuisine.length ? ` · ${selSpot.cuisine.join(", ")}` : ""} · added by {names[selSpot.addedBy]}
           </p>
@@ -395,14 +394,14 @@ export default function SgMap({
             </div>
           )}
           <SpotDishes s={selSpot} max={4} />
-          {selSpot.memory && <p className="memory">💌 {selSpot.memory}</p>}
-          {!sel?.exact && <p className="hint">📍 Shown near {station?.n.trim()} MRT. Open it to pin the exact spot.</p>}
+          {selSpot.memory && <p className="memory">{selSpot.memory}</p>}
+          {!sel?.exact && <p className="hint">Shown near {station?.n.trim()} MRT. Open it to pin the exact spot.</p>}
           <div className="sgmap-card-actions">
             <a
               href={(!selOutlet && selSpot.mapsUrl) || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${selSpot.name}${selOutlet ? ` ${selOutlet.n}` : ""} Singapore`)}`}
               target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="btn ghost small"
             >
-              Google Maps ↗
+              Google Maps
             </a>
             <button className="btn primary small">Open</button>
           </div>

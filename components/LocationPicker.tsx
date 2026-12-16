@@ -30,7 +30,7 @@ export default function LocationPicker({
       const map = await createBaseMap(L, el.current);
       if (cancelled) return map.remove();
       mapRef.current = map;
-      const icon = L.divIcon({ className: "pin2-wrap", html: `<div class="pin2 pick"><div class="pin2-dot">📍</div></div>`, iconSize: [0, 0] });
+      const icon = L.divIcon({ className: "pin2-wrap", html: `<div class="pin2 pick"><div class="pin2-dot"></div></div>`, iconSize: [0, 0] });
       const place = (p: [number, number]) => {
         if (marker) marker.setLatLng(p);
         else marker = L.marker(p, { icon, draggable: true }).addTo(map).on("dragend", () => {
@@ -57,11 +57,11 @@ export default function LocationPicker({
     <div className="overlay top" onClick={onClose}>
       <div className="modal picker" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="x" onClick={onClose} aria-label="close">×</button>
-        <h2>Where is it? 📍</h2>
+        <h2>Pin the place</h2>
         <p className="meta">Zoom in and tap the exact spot. You can drag the pin to adjust it.</p>
         <div className="picker-map">
           <div ref={el} className="sgmap-canvas" />
-          {!ready && <div className="sgmap-loading">Unfolding the map… 🗺️</div>}
+          {!ready && <div className="sgmap-loading">Loading map…</div>}
           <div className="sgmap-ctl">
             <button type="button" onClick={() => mapRef.current?.zoomIn()}>+</button>
             <button type="button" onClick={() => mapRef.current?.zoomOut()}>−</button>

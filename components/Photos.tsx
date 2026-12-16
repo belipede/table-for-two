@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import Icon from "./Icon";
 
 export const MAX_PHOTOS = 6;
 
@@ -68,8 +69,8 @@ export function PhotoEditor({ photos, onChange }: { photos: string[]; onChange: 
         {Array.from({ length: busy }).map((_, i) => <div key={"b" + i} className="photo-th busy" />)}
         {can && photos.length + busy < MAX_PHOTOS && (
           <button type="button" className="photo-add" onClick={() => input.current?.click()}>
-            <span>📷</span>
-            <small>Add</small>
+            <Icon name="camera" />
+            <small>Add photo</small>
           </button>
         )}
       </div>
