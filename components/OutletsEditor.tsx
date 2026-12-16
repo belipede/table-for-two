@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Icon from "./Icon";
 import type { Outlet } from "@/lib/types";
 import { STATION_BY_NAME, findStation } from "@/lib/stations";
 import { StationMapPicker } from "./StationField";
@@ -33,7 +34,7 @@ export default function OutletsEditor({ outlets, onChange }: { outlets: Outlet[]
     return (
       <div className="outlets-edit closed">
         <span className="lbl">Many outlets?</span>
-        <button type="button" className="btn ghost small" onClick={() => setOpen(true)}>🏬 Track which outlets we've been to</button>
+        <button type="button" className="btn ghost small" onClick={() => setOpen(true)}>Track outlets</button>
       </div>
     );
 
@@ -56,7 +57,7 @@ export default function OutletsEditor({ outlets, onChange }: { outlets: Outlet[]
                 aria-label={o.been ? `not been to ${o.n}` : `been to ${o.n}`}
                 onClick={() => patch(o.id, o.been ? { been: undefined, last: undefined } : { been: 1, last: todayStr() })}
               >
-                {o.been ? "✓" : ""}
+                {o.been ? <Icon name="check" size={16} /> : null}
               </button>
               <div className="outlet-main">
                 <span className="outlet-name">
@@ -65,10 +66,10 @@ export default function OutletsEditor({ outlets, onChange }: { outlets: Outlet[]
                 </span>
                 <span className="outlet-where">
                   <button type="button" className={`outlet-chip ${o.mrt ? "set" : ""}`} onClick={() => setMrtFor(o.id)}>
-                    🚇 {o.mrt ? STATION_BY_NAME[o.mrt]?.n.trim() ?? o.mrt : "pick MRT"}
+                    {o.mrt ? `${STATION_BY_NAME[o.mrt]?.n.trim() ?? o.mrt} MRT` : "Set MRT"}
                   </button>
                   <button type="button" className={`outlet-chip ${o.lat != null ? "set" : ""}`} onClick={() => setPinFor(o.id)}>
-                    📍 {o.lat != null ? "pinned" : "pin"}
+                    {o.lat != null ? "Pinned" : "Pin on map"}
                   </button>
                 </span>
               </div>
@@ -82,7 +83,7 @@ export default function OutletsEditor({ outlets, onChange }: { outlets: Outlet[]
           <input
             value={name}
             maxLength={40}
-            placeholder={outlets.length ? "another outlet, e.g. Jem" : "outlet name, e.g. Suntec City"}
+            placeholder={outlets.length ? "Another outlet, e.g. Jem" : "Outlet name, e.g. Suntec City"}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
           />

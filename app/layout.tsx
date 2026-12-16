@@ -4,19 +4,15 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Table for Two",
-  description: "Our little list of places we've eaten together, and places we're dying to try.",
-  icons: { icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍜</text></svg>" },
+  description: "Places we've eaten together, and places we want to try.",
+  icons: { icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%232457C5'/><circle cx='38' cy='50' r='14' fill='white'/><circle cx='62' cy='50' r='14' fill='white'/></svg>" },
 };
 
-export const viewport: Viewport = { themeColor: "#fbf3ea", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#FAFAFA" }, { media: "(prefers-color-scheme: dark)", color: "#0E0E10" }], width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <head>
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
-      </head>
       <body>{children}</body>
     </html>
   );

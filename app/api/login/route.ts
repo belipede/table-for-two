@@ -5,7 +5,7 @@ export async function POST(req: Request) {
   const { passcode } = await req.json().catch(() => ({ passcode: "" }));
   const expected = passcodeHash();
   if (!expected || hashOf(String(passcode ?? "").trim()) !== expected) {
-    return NextResponse.json({ error: "That's not our secret word 🙈" }, { status: 401 });
+    return NextResponse.json({ error: "That passcode didn't work" }, { status: 401 });
   }
   const res = NextResponse.json({ ok: true });
   res.cookies.set(COOKIE, expected, {

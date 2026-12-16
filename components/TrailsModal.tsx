@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Icon from "./Icon";
 import { TRAILS, regionFor, stationLL, trailMatch, type Trail, type TrailItem } from "@/lib/sg";
 import type { Spot } from "@/lib/types";
 
@@ -26,8 +27,17 @@ export default function TrailsModal({
     <div className="overlay" onClick={onClose}>
       <div className="modal trails" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="x" onClick={onClose} aria-label="close">×</button>
-        <h2>Makan trails</h2>
-        <p className="meta">Little challenges around Singapore. Anything we've marked as been counts automatically.</p>
+        <h2 className="sub-title">Food trails</h2>
+        {(() => {
+          const sum = TRAILS.map((t) => trailProgress(t, spots)).reduce((a, p) => ({ been: a.been + p.been, total: a.total + p.total }), { been: 0, total: 0 });
+          return (
+            <div className="key-stat">
+              <span className="key-l">Trail places we've been to</span>
+              <b className="key-n">{sum.been} of {sum.total}</b>
+              <span className="key-t">Places marked as been count automatically.</span>
+            </div>
+          );
+        })()}
         {err && <div className="err">{err}</div>}
         {TRAILS.map((t) => {
           const { been, total } = trailProgress(t, spots);
@@ -35,10 +45,9 @@ export default function TrailsModal({
           return (
             <div key={t.id} className={`trail ${been === total ? "done" : ""}`}>
               <button className="trail-head" onClick={() => setOpen(isOpen ? null : t.id)}>
-                <span className="trail-emoji">{t.emoji}</span>
                 <span className="trail-name">
                   <b>{t.name}</b>
-                  <small>{been === total ? "completed, power lah 🎉" : `been to ${been} of ${total}`}</small>
+                  <small>{been === total ? "All done" : `Been to ${been} of ${total}`}</small>
                 </span>
                 <span className="trail-bar"><i style={{ width: `${(been / total) * 100}%` }} /></span>
               </button>
@@ -49,20 +58,20 @@ export default function TrailsModal({
                     const s = trailMatch(i, spots);
                     return (
                       <div key={i.n} className={`trail-item ${s?.status ?? ""}`}>
-                        <span className="ti-mark">{s?.status === "visited" ? "✓" : s ? "📌" : "○"}</span>
+                        <span className="ti-mark" aria-label={s?.status === "visited" ? "been" : s ? "on our list" : "not yet"}>{s?.status === "visited" ? <Icon name="check" size={16} /> : "○"}</span>
                         <span className="ti-name">
                           {i.n}
-                          <small>🚇 {i.mrt}</small>
+                          <small>{i.mrt} MRT</small>
                         </span>
                         {s ? (
-                          <button className="want" onClick={() => onOpen(s)}>{s.status === "visited" ? "open" : "on wishlist"}</button>
+                          <button className="want" onClick={() => onOpen(s)}>{s.status === "visited" ? "Open" : "On our list"}</button>
                         ) : (
                           <button className="want" disabled={busy === i.n} onClick={async () => {
                             setBusy(i.n);
                             setErr("");
                             try { await onAdd(i); } catch (e: any) { setErr(e.message); }
                             setBusy(null);
-                          }}>{busy === i.n ? "adding…" : "+ wishlist"}</button>
+                          }}>{busy === i.n ? "Adding…" : "Add to list"}</button>
                         )}
                       </div>
                     );

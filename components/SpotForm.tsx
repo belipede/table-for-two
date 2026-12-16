@@ -123,18 +123,18 @@ export default function SpotForm({
     <div className="overlay" onClick={onClose}>
       <form className="modal form" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
         <button type="button" className="x" onClick={onClose} aria-label="close">×</button>
-        <h2>{isNew ? "Add a spot" : markVisited ? "How was it? 🥰" : s.name}</h2>
+        <h2>{isNew ? "Add a spot" : markVisited ? "How was it?" : s.name}</h2>
 
         <div className="seg">
           <button type="button" className={!visited ? "on" : ""} onClick={() => set("status", "wishlist")}>
-            📌 Want to try
+            Want to try
           </button>
           <button
             type="button"
             className={visited ? "on" : ""}
             onClick={() => setS((p) => ({ ...p, status: "visited", visitedOn: p.visitedOn ?? today }))}
           >
-            🍽️ Been together
+            Been together
           </button>
         </div>
 
@@ -150,7 +150,7 @@ export default function SpotForm({
         </label>
 
         <div className="pick-field">
-          <span className="lbl">Whose pick?</span>
+          <span className="lbl">Added by</span>
           <div className="seg">
             {(["a", "b"] as const).map((p) => (
               <button key={p} type="button" className={(s.addedBy ?? me) === p ? "on" : ""} onClick={() => set("addedBy", p)}>
@@ -170,7 +170,7 @@ export default function SpotForm({
             </select>
           </label>
           <label>
-            Price per pax
+            Price per person
             <div className="price">
               {PRICE.map((p, i) => (
                 <button
@@ -200,11 +200,11 @@ export default function SpotForm({
         <div className="loc-row">
           <span className="lbl">On the map</span>
           <button type="button" className={`btn ghost small ${s.lat != null ? "pinned" : ""}`} onClick={() => setPicking(true)}>
-            {s.lat != null ? "📍 Pinned, change it" : "📍 Pin the exact spot"}
+            {s.lat != null ? "Pinned. Change pin" : "Pin on map"}
           </button>
           {s.lat == null && (
             <span className="hint">
-              {s.mrt ? `otherwise shown near ${s.mrt.trim()} MRT` : "or pick a nearest MRT"}
+              {s.mrt ? `Shown near ${s.mrt.trim()} MRT until pinned` : "Or set a nearest MRT"}
             </span>
           )}
         </div>
@@ -238,7 +238,7 @@ export default function SpotForm({
               className="tag-new"
               value={tagText}
               maxLength={24}
-              placeholder="+ own tag"
+              placeholder="Add a tag"
               onChange={(e) => setTagText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCustomTag(); } }}
               onBlur={addCustomTag}
@@ -275,7 +275,7 @@ export default function SpotForm({
                 className={`want ${s.wants?.[p] ? "on" : ""}`}
                 onClick={() => setS((prev) => ({ ...prev, wants: { ...prev.wants, [p]: !prev.wants?.[p] } }))}
               >
-                {s.wants?.[p] ? "❤️" : "🤍"} {names[p]}
+                {names[p]}
               </button>
             ))}
           </div>
@@ -298,11 +298,11 @@ export default function SpotForm({
               </div>
             </div>
 
-            <DishEditor label="Tried" hint="★ = get again" star items={orders}
+            <DishEditor label="Tried" hint="Star the ones to order again" star items={orders}
               onChange={(v) => set("orders", v)} />
-            <DishEditor label="Must try" hint="✓ moves it to tried" items={s.mustTry ?? []}
+            <DishEditor label="Must try" hint="Tick to move it to tried" items={s.mustTry ?? []}
               onChange={(v) => set("mustTry", v)} onTried={(o) => tried(o, "mustTry")} placeholder="e.g. their signature dish" />
-            <DishEditor label="Want to try" hint="next time" items={s.wantTry ?? []}
+            <DishEditor label="Want to try" hint="Next time" items={s.wantTry ?? []}
               onChange={(v) => set("wantTry", v)} onTried={(o) => tried(o, "wantTry")} placeholder="e.g. the truffle fries" />
 
             <div className="rate-grid">
@@ -324,7 +324,7 @@ export default function SpotForm({
                   />
                   {s.ratings?.[p] != null && (
                     <button type="button" className="link small" onClick={() => setPer("ratings", p, undefined)}>
-                      clear
+                      Clear
                     </button>
                   )}
                 </div>
@@ -340,7 +340,7 @@ export default function SpotForm({
               rows={2}
               value={s.notes?.[p] ?? ""}
               onChange={(e) => setPer("notes", p, e.target.value)}
-              placeholder={visited ? "the broth damn shiok…" : "saw this on TikTok, looks so good leh"}
+              placeholder={visited ? "Broth was rich, noodles a bit soft" : "Saw it on TikTok, queue is long on weekends"}
             />
           </label>
         ))}
@@ -348,17 +348,17 @@ export default function SpotForm({
         {visited && (
           <>
             <label>
-              Date memory 💌
+              Memory from this date
               <textarea
                 rows={3}
                 value={s.memory ?? ""}
                 onChange={(e) => set("memory", e.target.value)}
-                placeholder="the night it poured and we waited at the void deck…"
+                placeholder="It poured and we waited it out at the void deck"
               />
             </label>
             <label className="check">
               <input type="checkbox" checked={!!s.ourSpot} onChange={(e) => set("ourSpot", e.target.checked)} />
-              This is one of <i>our spots</i> ♥
+              Mark as one of our spots
             </label>
           </>
         )}

@@ -10,7 +10,6 @@ export default async function Page() {
     return (
       <main className="login">
         <div className="login-card">
-          <div className="login-emoji">🔌</div>
           <h1>Almost there</h1>
           <p>
             Connect an Upstash Redis database to this Vercel project (Storage tab → Upstash for Redis), then

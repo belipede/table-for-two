@@ -2,6 +2,8 @@
 import { ACCS, HAIRS, SKINS, STYLES, TOPS, avatarSvg, type Avatar } from "@/lib/avatar";
 
 const STYLE_LABEL: Record<Avatar["style"], string> = { short: "Short", spiky: "Spiky", bob: "Bob", long: "Long", bun: "Bun" };
+// accessories are stored by their emoji key; the picker shows them as words
+const ACC_LABEL: Record<string, string> = { "": "None", "🧋": "Bubble tea", "🍦": "Ice cream", "🍡": "Dango", "🥟": "Dumpling", "🍜": "Noodles", "🌸": "Flower", "🎀": "Bow", "🧢": "Cap", "👓": "Glasses" };
 
 export function AvatarImg({ av, size = 48, className = "" }: { av: Avatar; size?: number; className?: string }) {
   return <span className={`avatar-img ${className}`} dangerouslySetInnerHTML={{ __html: avatarSvg(av, { size }) }} />;
@@ -36,10 +38,10 @@ export default function AvatarEditor({ name, av, onChange }: { name: string; av:
         </div>
         <div className="av-line"><small>Top</small>{swatches(TOPS, "top")}</div>
         <div className="av-line">
-          <small>Extra</small>
+          <small>Item</small>
           <div className="sw-row">
             {ACCS.map((e) => (
-              <button type="button" key={e || "none"} className={`chip-btn emo ${av.acc === e ? "on" : ""}`} onClick={() => set({ acc: e })}>{e || "none"}</button>
+              <button type="button" key={e || "none"} className={`chip-btn ${av.acc === e ? "on" : ""}`} onClick={() => set({ acc: e })}>{ACC_LABEL[e] ?? e}</button>
             ))}
           </div>
         </div>
